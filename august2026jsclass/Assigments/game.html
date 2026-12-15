@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <style>
+      body {
+        background-color: aliceblue;
+      }
+      h1 {
+        text-align: center;
+      }
+
+      p {
+        text-align: center;
+        font-size: 20px;
+      }
+
+      input {
+        height: 30px;
+      }
+
+      .para {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 2em;
+      }
+      button {
+        background-color: green;
+        padding: 10px 25px;
+        border: none;
+        border-radius: 5px;
+        color: white;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Guess The Number</h1>
+    <p>
+      We have selected a random number between 1-10. See if you can guess it.
+    </p>
+    <div class="para">
+      <p>Enter a guess:</p>
+      <input type="text" id="userinput" />
+      <button onclick="submitGuess()" id="submitbtn">submit guess</button>
+    </div>
+
+    <script>
+      let remainingGuesses = 5;
+      let randomNumber = Math.floor(Math.random() * 10) + 1;
+      let gameOver = false;
+
+      function submitGuess() {
+        if (gameOver) return;
+
+        let inputElement = document.getElementById("userinput");
+        let submitButton = document.getElementById("submitbtn");
+        let userInput = inputElement.value.trim();
+
+        if (userInput === "") {
+          alert("Please enter a number before submitting.");
+          return;
+        }
+
+        let userNumber = Number(userInput);
+
+        if (isNaN(userNumber)) {
+          alert("Invalid input! Please enter a valid number.");
+          return;
+        }
+
+        if (remainingGuesses > 0) {
+          remainingGuesses--;
+          if (userNumber === randomNumber) {
+            //nested if
+            alert("Congratulations! You guessed the number correctly.");
+            gameOver = true;
+            inputElement.disabled = true;
+            submitButton.disabled = true;
+            return;
+          } else if (userNumber < randomNumber) {
+            alert(
+              `Oops! Try a greater number. You have ${remainingGuesses} guesses left!`,
+            );
+          } else {
+            alert(
+              `Oops! Try a lesser number. You have ${remainingGuesses} guesses left!`,
+            );
+          }
+        }
+
+        if (remainingGuesses === 0) {
+          alert("You have used all your guesses. Game over!");
+          gameOver = true;
+          inputElement.disabled = true;
+          submitButton.disabled = true;
+        }
+      }
+    </script>
+  </body>
+</html>

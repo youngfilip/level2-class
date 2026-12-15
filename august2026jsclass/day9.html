@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        input{
+            padding: 10px;
+        }
+
+        button{
+            padding: 12px 18px;
+        }
+
+        .wrapper{
+            border: 2px solid black;
+            width: 80%;
+            margin: 100px auto;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <button ondblclick="updateBtn()" id="btn">Students</button>
+
+
+
+    <input type="text" id="inp" placeholder="enter values" oninput="getValues()">
+
+    <p id="text"></p>
+
+
+    <div class="wrapper">
+        <input type="text" id="inp1" placeholder="first value">
+        <input type="text" id="operators" placeholder="operators">
+        <input type="text" id="inp2" placeholder="second value">
+
+        <button onclick="canCalculate()">calculate</button>
+
+        <input type="text" id="answers">
+
+
+        <h1 id="total">Total:</h1>
+    </div>
+
+
+</body>
+<script src="./day9.js"></script>
+</html>

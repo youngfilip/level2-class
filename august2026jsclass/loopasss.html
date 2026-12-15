@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+
+    <style>
+        body{
+            background: burlywood;
+        }
+        h1{
+            font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+            font-size: 30px;
+            font-weight: 700;
+        }
+        p{
+            font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+            font-size: 20px;
+            font-weight: 500;
+        }
+        button{
+            padding: 9px 25px;
+            border-radius: 5px;
+            color: white;
+            background: blue;
+            border: none;
+        }
+        input{
+            height: 30px;
+        }
+        .displayTables{
+            display: flex;
+            gap: 2em;
+            flex-wrap: wrap;
+            /* justify-content: space-evenly; */
+            
+        }
+       
+    </style>
+</head>
+
+<body>
+    <h1>
+        Multiplication Table Generator
+    </h1>
+    <p>
+        Generate a Multiplication table
+    </p>
+    <span>From:</span> <input type="number" id="input1"> <span>to</span> <input type="number" id="input2">
+    <button onclick="generateTables()">Generate</button>
+    <br><br>
+    <div class="displayTables" id="displayTables"></div>
+
+
+    <h1 id="display"></h1>
+</body>
+<script src="./loopcorrect.js"></script>
+
+</html>

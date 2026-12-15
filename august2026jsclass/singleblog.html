@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+  <body>
+    <div id="display"></div>
+  </body>
+  <script type="module">
+    // Import the functions you need from the SDKs you need
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+    } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+    // TODO: Add SDKs for Firebase products that you want to use
+    // https://firebase.google.com/docs/web/setup#available-libraries
+
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyDyiHnAowhp7EYc-cmXamIaEfaRCFGEYl4",
+      authDomain: "edutechblog-a6d41.firebaseapp.com",
+      projectId: "edutechblog-a6d41",
+      storageBucket: "edutechblog-a6d41.firebasestorage.app",
+      messagingSenderId: "54386844465",
+      appId: "1:54386844465:web:c8745806527f6c3995c610",
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const urlParams = new URLSearchParams(window.location.search.substring(1));
+
+    const blogId = urlParams.get("id");
+
+    let docRef;
+
+    if (!blogId) {
+      alert("No blog id found");
+    } else {
+      docRef = doc(db, "blog", blogId);
+    }
+
+    async function getSingleBlog() {
+      if (!docRef) {
+        alert("no blog reference found");
+        return;
+      }
+
+      try {
+        const docSnapshot = await getDoc(docRef);
+        console.log(docSnapshot);
+
+        if (docSnapshot.exists()) {
+          const data = docSnapshot.data();
+
+          const blog = { id: docSnapshot.id, ...data };
+
+          displaySingleBlog(blog);
+        }
+      } catch (error) {
+        console.log(error);
+      }
+    }
+
+    function displaySingleBlog(blog) {
+      let display = document.getElementById("display");
+
+      display.innerHTML += `
+    
+        <div style="border:1px solid black; margin:10px; padding:10px;width: 500px">
+                    <h1> <a href="./singleblog.html?id=${blog.id}">${blog.title}</a></h1>
+                    <img src="${blog.image}" alt="" style="width:300px;">
+                    <p>${blog.content}</p>
+                
+                    <h5>Author:${blog.author}</h5>
+
+                    <h6>${blog.isPublish ? "Published" : "Not yet published"}</h6>
+                
+            </div>
+        
+    
+    
+    
+    
+    `;
+    }
+
+    getSingleBlog();
+  </script>
+</html>

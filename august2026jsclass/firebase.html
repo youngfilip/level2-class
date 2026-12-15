@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+  <body>
+    <div id="display"></div>
+  </body>
+  <script type="module">
+    // Import the functions you need from the SDKs you need
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+    } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+    // TODO: Add SDKs for Firebase products that you want to use
+    // https://firebase.google.com/docs/web/setup#available-libraries
+
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyDyiHnAowhp7EYc-cmXamIaEfaRCFGEYl4",
+      authDomain: "edutechblog-a6d41.firebaseapp.com",
+      projectId: "edutechblog-a6d41",
+      storageBucket: "edutechblog-a6d41.firebasestorage.app",
+      messagingSenderId: "54386844465",
+      appId: "1:54386844465:web:c8745806527f6c3995c610",
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    console.log(app);
+
+    const db = getFirestore();
+    console.log(db);
+
+    const colRef = collection(db, "blog");
+    console.log(colRef);
+
+    const blog = [];
+
+    async function getAllBlogs() {
+      try {
+        const querySnapShot = await getDocs(colRef);
+        console.log(querySnapShot);
+
+        querySnapShot.forEach((doc) => {
+          const data = { id: doc.id, ...doc.data() };
+
+          console.log(data);
+
+          blog.push(data);
+
+          console.log(blog);
+        });
+
+        displayAllBlogPost();
+      } catch (error) {
+        console.log(error);
+      }
+    }
+
+    function displayAllBlogPost() {
+      let display = document.getElementById("display");
+      console.log(display);
+
+      blog.forEach((blogs) => {
+        display.innerHTML += `
+            <div style="border:1px solid black; margin:10px; padding:10px;width: 500px">
+                    <h1> <a href="./singleblog.html?id=${blogs.id}">${blogs.title}</a></h1>
+                    <img src="${blogs.image}" alt="" style="width:300px;">
+                    <p>${blogs.content.slice(0, 100)}</p>
+                
+                    <h5>Author:${blogs.author}</h5>
+
+                    <h6>${blogs.isPublish ? "Published" : "Not yet published"}</h6>
+                
+            </div>
+        
+        
+        
+        
+        
+        `;
+      });
+    }
+
+    getAllBlogs();
+  </script>
+</html>

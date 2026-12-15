@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="clock">
+        <div style="--clr: #ff3d58; --h: 72px" id="hour" class="hand">
+          <i></i>
+        </div>
+        <div style="--clr: #00a6ff; --h: 84px" id="min" class="hand">
+          <i></i>
+        </div>
+        <div style="--clr: #ffffff; --h: 94px" id="sec" class="hand">
+          <i></i>
+        </div>
+        <span style="--i: 1"><b>1</b></span>
+        <span style="--i: 2"><b>2</b></span>
+        <span style="--i: 3"><b>3</b></span>
+        <span style="--i: 4"><b>4</b></span>
+        <span style="--i: 5"><b>5</b></span>
+        <span style="--i: 6"><b>6</b></span>
+        <span style="--i: 7"><b>7</b></span>
+        <span style="--i: 8"><b>8</b></span>
+        <span style="--i: 9"><b>9</b></span>
+        <span style="--i: 10"><b>10</b></span>
+        <span style="--i: 11"><b>11</b></span>
+        <span style="--i: 12"><b>12</b></span>
+      </div>
+    </div>
+    <div class="alarm-controls">
+      <input type="time" id="alarm-time" />
+      <button onclick="setAlarm()">Set Alarm</button>
+      <button onclick="snoozeAlarm()" disabled id="snooze-btn">Snooze</button>
+      <button onclick="stopAlarm()" disabled id="stop-btn">Stop Alarm</button>
+    </div>
+    <audio
+      id="alarm-audio"
+      src="../audio/Barry_Jhay_-_See_Me_See_God_SMSG__Tunesloaded.com.ng.mp3"
+    ></audio>
+  </body>
+  <script>
+    let hour = document.getElementById("hour");
+    let min = document.getElementById("min");
+    let sec = document.getElementById("sec");
+
+    function displayTime() {
+      let date = new Date();
+      console.log(date);
+      
+      let hh = date.getHours();
+      let mm = date.getMinutes();
+      let ss = date.getSeconds();
+      console.log(hh, mm, ss);
+      
+
+      let hourRotation = 30 * hh + mm / 2;
+      let minRotation = 6 * mm;
+      let secRotation = 6 * ss;
+
+      hour.style.transform = `rotate(${hourRotation}deg)`;
+      min.style.transform = `rotate(${minRotation}deg)`;
+      sec.style.transform = `rotate(${secRotation}deg)`;
+    }
+    displayTime()
+    setInterval(displayTime, 1000);
+
+
+
+
+    
+
+    let alarmTime = null;
+    let alarmTimeout = null;
+    let alarmAudio = document.getElementById("alarm-audio");
+    let snoozeBtn = document.getElementById("snooze-btn");
+    let stopBtn = document.getElementById("stop-btn");
+
+    function setAlarm() {
+      const input = document.getElementById("alarm-time").value;
+      if (!input) {
+        alert("Please select a time.");
+        return;
+      }
+
+      const [hours, minutes] = input.split(":");
+      const now = new Date();
+      const alarm = new Date();
+
+      console.log(alarm);
+      
+      alarm.setHours(parseInt(hours));
+      alarm.setMinutes(parseInt(minutes));
+      alarm.setSeconds(0);
+
+      if (alarm <= now) {
+        console.log(alarm.setDate(alarm.getDate() + 1));
+        
+      }
+
+        const timeToAlarm = alarm.getTime() - now.getTime();
+      alarmTimeout = setTimeout(() => {
+        ringAlarm();
+      }, timeToAlarm);
+
+      alarmTime = input;
+      snoozeBtn.disabled = false;
+      stopBtn.disabled = false;
+
+      alert(`Alarm set for ${input}`);
+    }
+
+    function ringAlarm() {
+      alarmAudio.play();
+      alert("Alarm ringing!");
+      snoozeBtn.disabled = false;
+      stopBtn.disabled = false;
+    }
+
+    function snoozeAlarm() {
+      if (alarmTimeout) clearTimeout(alarmTimeout);
+      alarmAudio.pause();
+      alarmAudio.currentTime = 0;
+
+      alarmTimeout = setTimeout(() => {
+        ringAlarm();
+      }, 5 * 60 * 1000);
+
+      alert("Snoozed for 5 minutes.");
+    }
+
+    function stopAlarm() {
+      if (alarmTimeout) clearTimeout(alarmTimeout);
+      alarmAudio.pause();
+      alarmAudio.currentTime = 0;
+      alarmTime = null;
+
+      snoozeBtn.disabled = true;
+      stopBtn.disabled = true;
+
+      alert("Alarm stopped.");
+    };
+  </script>
+</html>
