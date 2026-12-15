@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile photo editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172522;
+      --muted: #74817d;
+      --line: #e1e8e4;
+      --paper: #ffffff;
+      --canvas: #f3f6f3;
+      --forest: #183c34;
+      --forest-deep: #102d27;
+      --lime: #d7f36a;
+      --coral: #f1755d;
+      font-family: "DM Sans", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background-color: var(--canvas);
+      background-image: radial-gradient(#dbe4df 0.7px, transparent 0.7px);
+      background-size: 17px 17px;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .topbar {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 max(24px, calc((100vw - 1120px) / 2));
+      border-bottom: 1px solid rgba(23, 37, 34, 0.08);
+      background: rgba(255, 255, 255, 0.86);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      color: var(--forest-deep);
+      background: var(--lime);
+    }
+    .brand-mark svg { width: 18px; height: 18px; }
+    .topbar-note { color: var(--muted); font-size: 13px; }
+    main { width: min(100% - 40px, 1040px); margin: 56px auto 64px; }
+    .intro { margin-bottom: 26px; animation: rise-in 500ms ease both; }
+    .eyebrow {
+      margin: 0 0 9px;
+      color: #4b7165;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(30px, 4vw, 42px);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+    .intro p:last-child { margin: 11px 0 0; color: var(--muted); font-size: 15px; }
+    .editor {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.8fr);
+      overflow: hidden;
+      border: 1px solid #dfe7e2;
+      border-radius: 10px;
+      background: var(--paper);
+      box-shadow: 0 18px 50px rgba(30, 55, 46, 0.09);
+      animation: rise-in 600ms 80ms ease both;
+    }
+    .edit-column { min-width: 0; padding: 25px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+    .section-heading h2, .profile-heading h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .format-note { color: var(--muted); font-size: 12px; }
+    .crop-stage {
+      position: relative;
+      display: grid;
+      min-height: 360px;
+      aspect-ratio: 1.2 / 1;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 7px;
+      color: white;
+      background-color: var(--forest);
+      background-image: linear-gradient(45deg, rgba(255,255,255,.035) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.035) 75%), linear-gradient(45deg, rgba(255,255,255,.035) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.035) 75%);
+      background-position: 0 0, 9px 9px;
+      background-size: 18px 18px;
+    }
+    .crop-stage.is-ready { display: block; min-height: 0; }
+    #sourceImage { display: none; max-width: 100%; }
+    .crop-stage.is-ready #sourceImage { display: block; }
+    .cropper-container { max-width: 100%; }
+    .cropper-view-box, .cropper-face { border-radius: 50%; }
+    .cropper-view-box { outline: 2px solid var(--lime); outline-color: rgba(215, 243, 106, .95); }
+    .cropper-line, .cropper-point { background-color: var(--lime); }
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      padding: 22px;
+      text-align: center;
+    }
+    .empty-state[hidden] { display: none; }
+    .upload-symbol {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 18px;
+      color: var(--lime);
+      background: rgba(255,255,255,.07);
+    }
+    .upload-symbol svg { width: 26px; height: 26px; }
+    .empty-state strong { font-family: "Space Grotesk", sans-serif; font-size: 19px; }
+    .empty-state p { margin: 7px 0 17px; color: #b7cbc2; font-size: 13px; }
+    .browse-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 15px;
+      border: 0;
+      border-radius: 5px;
+      color: var(--forest-deep);
+      background: var(--lime);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 150ms ease, background 150ms ease;
+    }
+    .browse-button:hover { transform: translateY(-1px); background: #e3fb82; }
+    .browse-button svg { width: 16px; height: 16px; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+    .crop-stage.dragging::after {
+      position: absolute;
+      inset: 10px;
+      border: 2px dashed var(--lime);
+      border-radius: 5px;
+      content: "";
+      pointer-events: none;
+    }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; }
+    .tool-group { display: flex; align-items: center; gap: 6px; }
+    .tool-button {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      color: #40544d;
+      background: white;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .tool-button:hover:not(:disabled) { border-color: #a7b9af; background: #f4f8f5; }
+    .tool-button:disabled { color: #b7c1bc; cursor: not-allowed; }
+    .tool-button svg { width: 17px; height: 17px; }
+    .tool-divider { width: 1px; height: 23px; margin: 0 4px; background: var(--line); }
+    .replace-button { padding: 0 12px; color: #52645d; font-size: 12px; font-weight: 600; }
+    .profile-column {
+      display: flex;
+      flex-direction: column;
+      padding: 25px 23px;
+      border-left: 1px solid var(--line);
+      background: #fbfcfb;
+    }
+    .profile-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .live-tag { display: inline-flex; align-items: center; gap: 6px; color: #668177; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #78ad58; }
+    .profile-preview {
+      display: grid;
+      justify-items: center;
+      padding: 27px 13px 23px;
+      border: 1px solid #e6ece8;
+      border-radius: 7px;
+      background: white;
+    }
+    .avatar {
+      width: 116px;
+      height: 116px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 4px solid white;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--coral);
+      box-shadow: 0 0 0 1px #e4ebe6, 0 8px 20px rgba(29, 52, 44, .1);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 34px;
+      font-weight: 600;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-name { margin: 15px 0 3px; font-family: "Space Grotesk", sans-serif; font-size: 17px; font-weight: 600; }
+    .profile-handle { margin: 0; color: var(--muted); font-size: 12px; }
+    .preview-caption { margin: 15px 0 0; color: #84918b; font-size: 11px; text-align: center; }
+    .message { min-height: 18px; margin: 10px 0 0; color: #a54d3c; font-size: 12px; }
+    .profile-actions { display: grid; gap: 9px; margin-top: auto; padding-top: 18px; }
+    .save-button, .cancel-button {
+      min-height: 43px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 150ms ease, background 150ms ease;
+    }
+    .save-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; color: white; background: var(--forest); }
+    .save-button:hover:not(:disabled) { transform: translateY(-1px); background: #245447; }
+    .save-button:disabled { color: #aab8b1; background: #e8eeea; cursor: not-allowed; }
+    .save-button svg { width: 16px; height: 16px; }
+    .cancel-button { border: 1px solid var(--line); color: #52645d; background: transparent; }
+    .cancel-button:hover:not(:disabled) { background: #f1f5f2; }
+    .cancel-button:disabled { color: #b7c1bc; cursor: not-allowed; }
+    .privacy-note { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 13px 0 0; color: #84918b; font-size: 10px; }
+    .privacy-note svg { width: 13px; height: 13px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @keyframes rise-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 760px) {
+      main { width: min(100% - 28px, 560px); margin-top: 35px; }
+      .editor { grid-template-columns: 1fr; }
+      .profile-column { border-top: 1px solid var(--line); border-left: 0; }
+      .crop-stage { min-height: 300px; }
+      .profile-actions { margin-top: 0; }
+    }
+    @media (max-width: 430px) {
+      .topbar { height: 62px; padding: 0 16px; }
+      .topbar-note { font-size: 11px; }
+      .edit-column, .profile-column { padding: 18px; }
+      .crop-stage { min-height: 260px; }
+      .toolbar { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h2l1.4-1.5h4.2L15.5 5h2A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12" r="3.5"/></svg>
+      </span>
+      <span>Studio / Profile</span>
+    </div>
+    <span class="topbar-note">Personalize your account</span>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="pageTitle">
+      <p class="eyebrow">Your account</p>
+      <h1 id="pageTitle">Make it yours.</h1>
+      <p>Choose a photo, find your frame, and set your new profile picture.</p>
+    </section>
+    <section class="editor" aria-label="Profile photo editor">
+      <div class="edit-column">
+        <div class="section-heading">
+          <h2>Crop your photo</h2>
+          <span class="format-note">JPG, PNG or WEBP · up to 10 MB</span>
+        </div>
+        <div class="crop-stage" id="cropStage" aria-label="Image crop area">
+          <img id="sourceImage" alt="Image being cropped">
+          <div class="empty-state" id="emptyState">
+            <span class="upload-symbol" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg>
+            </span>
+            <strong>Drop your photo here</strong>
+            <p>or choose an image from your device</p>
+            <button class="browse-button" id="browseButton" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg>
+              Choose a photo
+            </button>
+          </div>
+        </div>
+        <input class="file-input" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile photo">
+        <div class="toolbar" aria-label="Crop controls">
+          <div class="tool-group">
+            <button class="tool-button" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.2 4.2M7.8 10.8h6"/></svg></button>
+            <button class="tool-button" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.2 4.2M7.8 10.8h6m-3-3v6"/></svg></button>
+            <span class="tool-divider" aria-hidden="true"></span>
+            <button class="tool-button" id="rotateLeft" type="button" aria-label="Rotate left" title="Rotate left" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 .6 5.1"/><path d="M4 4v6h6"/></svg></button>
+            <button class="tool-button" id="rotateRight" type="button" aria-label="Rotate right" title="Rotate right" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10a8 8 0 1 0-.6 5.1"/><path d="M20 4v6h-6"/></svg></button>
+            <button class="tool-button" id="resetCrop" type="button" aria-label="Reset crop" title="Reset crop" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7v5h5M5.5 15a7 7 0 1 0 .3-7.4L4 12"/></svg></button>
+          </div>
+          <button class="tool-button replace-button" id="replaceButton" type="button" disabled>Replace photo</button>
+        </div>
+        <p class="message" id="message" role="status" aria-live="polite"></p>
+      </div>
+      <aside class="profile-column" aria-labelledby="previewTitle">
+        <div class="profile-heading">
+          <h2 id="previewTitle">Profile preview</h2>
+          <span class="live-tag"><span class="live-dot"></span>Live</span>
+        </div>
+        <div class="profile-preview">
+          <div class="avatar" id="avatar" aria-label="Profile image preview">AM</div>
+          <p class="profile-name">Alex Morgan</p>
+          <p class="profile-handle">@alexmorgan</p>
+          <p class="preview-caption" id="previewCaption">Your saved photo will appear here</p>
+        </div>
+        <div class="profile-actions">
+          <button class="save-button" id="saveButton" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12.5 9.5 17 19 7.5"/></svg>
+            Save profile photo
+          </button>
+          <button class="cancel-button" id="cancelButton" type="button" disabled>Discard changes</button>
+        </div>
+        <p class="privacy-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
+          Your photo stays on this device
+        </p>
+      </aside>
+    </section>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const sourceImage = document.getElementById("sourceImage");
+    const cropStage = document.getElementById("cropStage");
+    const emptyState = document.getElementById("emptyState");
+    const avatar = document.getElementById("avatar");
+    const message = document.getElementById("message");
+    const saveButton = document.getElementById("saveButton");
+    const cancelButton = document.getElementById("cancelButton");
+    const cropButtons = ["zoomOut", "zoomIn", "rotateLeft", "rotateRight", "resetCrop", "replaceButton"];
+    const storageKey = "studio.profilePhoto";
+    let cropper = null;
+    let savedPhotoUrl = "";
+    let pendingPhotoUrl = "";
+
+    try {
+      savedPhotoUrl = localStorage.getItem(storageKey) || "";
+      if (savedPhotoUrl) {
+        const savedImage = document.createElement("img");
+        savedImage.src = savedPhotoUrl;
+        savedImage.alt = "Saved profile photo";
+        avatar.replaceChildren(savedImage);
+        document.getElementById("previewCaption").textContent = "Your profile photo is up to date";
+      }
+    } catch {
+      showMessage("Browser storage is unavailable. Your photo will not persist after closing this page.");
+    }
+
+    function setCropControlsEnabled(enabled) {
+      cropButtons.forEach((id) => { document.getElementById(id).disabled = !enabled; });
+      saveButton.disabled = !enabled;
+      cancelButton.disabled = !enabled;
+    }
+
+    function showMessage(text) {
+      message.textContent = text;
+    }
+
+    function loadPhoto(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showMessage("Choose an image file to continue.");
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showMessage("That image is over 10 MB. Choose a smaller file.");
+        return;
+      }
+      if (cropper) {
+        cropper.destroy();
+        cropper = null;
+      }
+      if (pendingPhotoUrl) URL.revokeObjectURL(pendingPhotoUrl);
+      pendingPhotoUrl = URL.createObjectURL(file);
+      sourceImage.onload = () => {
+        cropStage.classList.add("is-ready");
+        emptyState.hidden = true;
+        cropper = new Cropper(sourceImage, {
+          aspectRatio: 1,
+          viewMode: 1,
+          dragMode: "move",
+          autoCropArea: 0.78,
+          background: false,
+          guides: false,
+          center: false,
+          cropBoxResizable: false,
+          toggleDragModeOnDblclick: false
+        });
+        setCropControlsEnabled(true);
+        showMessage("");
+      };
+      sourceImage.src = pendingPhotoUrl;
+      fileInput.value = "";
+    }
+
+    document.getElementById("browseButton").addEventListener("click", () => fileInput.click());
+    document.getElementById("replaceButton").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (event) => loadPhoto(event.target.files[0]));
+    document.getElementById("zoomIn").addEventListener("click", () => cropper?.zoom(0.1));
+    document.getElementById("zoomOut").addEventListener("click", () => cropper?.zoom(-0.1));
+    document.getElementById("rotateLeft").addEventListener("click", () => cropper?.rotate(-90));
+    document.getElementById("rotateRight").addEventListener("click", () => cropper?.rotate(90));
+    document.getElementById("resetCrop").addEventListener("click", () => cropper?.reset());
+
+    saveButton.addEventListener("click", () => {
+      if (!cropper) return;
+      const canvas = cropper.getCroppedCanvas({
+        width: 512,
+        height: 512,
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: "high"
+      });
+      if (!canvas) {
+        showMessage("This image could not be cropped. Try another photo.");
+        return;
+      }
+      const croppedPhotoUrl = canvas.toDataURL("image/jpeg", 0.92);
+      try {
+        localStorage.setItem(storageKey, croppedPhotoUrl);
+      } catch {
+        showMessage("Could not save this photo in browser storage. Try a smaller image.");
+        return;
+      }
+      savedPhotoUrl = croppedPhotoUrl;
+      avatar.replaceChildren();
+      const previewImage = document.createElement("img");
+      previewImage.src = savedPhotoUrl;
+      previewImage.alt = "Saved profile photo";
+      avatar.append(previewImage);
+      document.getElementById("previewCaption").textContent = "Your profile photo is up to date";
+      showMessage("");
+      cropper.destroy();
+      cropper = null;
+      if (pendingPhotoUrl) URL.revokeObjectURL(pendingPhotoUrl);
+      pendingPhotoUrl = "";
+      cropStage.classList.remove("is-ready");
+      sourceImage.removeAttribute("src");
+      emptyState.hidden = false;
+      setCropControlsEnabled(false);
+    });
+
+    cancelButton.addEventListener("click", () => {
+      if (cropper) cropper.destroy();
+      cropper = null;
+      if (pendingPhotoUrl) URL.revokeObjectURL(pendingPhotoUrl);
+      pendingPhotoUrl = "";
+      sourceImage.removeAttribute("src");
+      cropStage.classList.remove("is-ready");
+      emptyState.hidden = false;
+      setCropControlsEnabled(false);
+      showMessage("");
+    });
+
+    ["dragenter", "dragover"].forEach((type) => cropStage.addEventListener(type, (event) => {
+      event.preventDefault();
+      cropStage.classList.add("dragging");
+    }));
+    ["dragleave", "drop"].forEach((type) => cropStage.addEventListener(type, (event) => {
+      event.preventDefault();
+      cropStage.classList.remove("dragging");
+    }));
+    cropStage.addEventListener("drop", (event) => loadPhoto(event.dataTransfer.files[0]));
+  </script>
+</body>
+</html>
